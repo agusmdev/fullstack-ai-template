@@ -130,7 +130,7 @@ jobs:
 
   fullstack-e2e:
     # Playwright starts its own stack (e2e/support/stack.sh): Postgres in Docker,
-    # alembic upgrade head + uvicorn, the Vite dev server. No docker compose.
+    # alembic upgrade head + uvicorn, the built frontend. No docker compose.
     runs-on: ubuntu-26.04
     timeout-minutes: 30
 
@@ -194,10 +194,13 @@ jobs:
         working-directory: frontend
         run: bunx playwright install --only-shell chromium
 
-      # CI=true: 2 workers, no server reuse, HTML report.
+      # CI=true: 4 workers, no server reuse, HTML report. E2E_BUILT: test the
+      # production build, which loads pages much faster than the dev server.
       - name: Run the full-stack end-to-end suite
         if: steps.scope.outputs.run == 'true'
         working-directory: frontend
+        env:
+          E2E_BUILT: '1'
         run: bun run test:e2e
 
       - name: Upload Playwright report and traces

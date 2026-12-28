@@ -131,7 +131,15 @@ start_backend() {
 
 start_frontend() {
   cd "$frontend_dir"
-  ./node_modules/.bin/vite dev --host 127.0.0.1 --port "$E2E_FRONTEND_PORT" --strictPort &
+  if [ -n "${E2E_BUILT:-}" ]; then
+    # The production build, served like in the Dockerfile. The backend URL is
+    # baked in, so every run builds with its own port.
+    require bun "build and serve the frontend"
+    bun run build
+    HOST=127.0.0.1 PORT="$E2E_FRONTEND_PORT" bun run .output/server/index.mjs &
+  else
+    ./node_modules/.bin/vite dev --host 127.0.0.1 --port "$E2E_FRONTEND_PORT" --strictPort &
+  fi
   server=$!
   trap 'kill -TERM "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
   supervise "$server"
