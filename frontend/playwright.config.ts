@@ -13,7 +13,8 @@ import {
 
 /**
  * End-to-end tests against the real stack: Postgres in Docker, the FastAPI
- * backend with real migrations, and the Vite dev server. No mocks.
+ * backend with real migrations, and the Vite dev server. No mocks. With
+ * E2E_BUILT=1 (CI) the production build runs in place of the dev server.
  *
  * `bun run test:e2e` starts all three (webServer below), runs every .spec.ts
  * file in e2e/ and its subfolders, and stops them again. Specs import
@@ -32,7 +33,7 @@ export default defineConfig({
   forbidOnly: true,
   // A flaky e2e test is a bug to fix, not to retry.
   retries: 0,
-  workers: isCI ? 2 : undefined,
+  workers: isCI ? 4 : undefined, // one per CPU of the GitHub runner
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   // The dev server compiles each module on its first request: the first page
   // load of a run can take a few seconds to hydrate on a slow CI machine.

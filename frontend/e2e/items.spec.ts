@@ -114,7 +114,12 @@ test('deletes an item only after confirmation', async ({ authedPage: page, api, 
   await expect(itemCard(page, 'Delete me')).toBeVisible()
 
   await page.getByRole('button', { name: 'Delete Delete me', exact: true }).click()
+  // The page removes the item before the backend answers: wait for the answer.
+  const deleted = page.waitForResponse(
+    r => r.request().method() === 'DELETE' && r.url().endsWith(`/items/${remove.id}`)
+  )
   await confirm.getByRole('button', { name: 'Delete' }).click()
+  expect((await deleted).ok()).toBe(true)
 
   await expect(confirm).toBeHidden()
   await expect(itemCard(page, 'Delete me')).toHaveCount(0)

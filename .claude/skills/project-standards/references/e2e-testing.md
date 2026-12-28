@@ -215,6 +215,9 @@ it), so the e2e frontend shares no port with `bun run dev` or another e2e run.
 One-time setup: `bun install`, `cd ../backend && uv sync`,
 `bunx playwright install --with-deps chromium`. Linux, macOS and CI only (bash).
 
+`E2E_BUILT=1 bun run test:e2e` tests the production build in place of the dev
+server. CI does this; it is faster, so it also finds races the dev server hides.
+
 Env overrides: `E2E_DB_PORT`, `E2E_BACKEND_PORT`, `E2E_FRONTEND_PORT` (fixed
 ports instead of free ones), `E2E_DB_IMAGE`. `E2E_REUSE=1` (never in CI) uses
 the fixed ports 55432, 59095 and 53000 and reuses a stack that is already
