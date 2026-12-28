@@ -126,7 +126,7 @@ jobs:
           # Ryuk removes the containers of a killed run. The runner is thrown
           # away after the job, so do not pull and start it.
           TESTCONTAINERS_RYUK_DISABLED: 'true'
-        run: uv run pytest
+        run: uv run pytest -n 4 --dist worksteal # one worker per CPU
 
   fullstack-e2e:
     # Playwright starts its own stack (e2e/support/stack.sh): Postgres in Docker,

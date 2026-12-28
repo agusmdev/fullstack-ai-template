@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 import psycopg
 from psycopg import sql
-from psycopg.conninfo import make_conninfo
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from testcontainers.postgres import PostgresContainer
 
 if TYPE_CHECKING:
@@ -81,6 +81,11 @@ def start_postgres() -> PostgresContainer:
         # every run proves the app and Alembic read an encoded password.
         container = PostgresContainer(
             image, username="app", password=E2E_DB_PASSWORD, dbname="app", driver=None
+        )
+        # Durability is off because the data is thrown away anyway.
+        container.with_command(
+            "postgres -c fsync=off -c synchronous_commit=off "
+            "-c full_page_writes=off -c max_connections=200"
         )
         container.start()
     except Exception as exc:
@@ -153,6 +158,21 @@ def run_migrations(env: dict[str, str]) -> None:
             'uv run alembic revision --autogenerate -m "describe the change"\n'
             f"{check.stdout}\n{check.stderr}"
         )
+
+
+def clone_database(url: str, name: str) -> str:
+    """Copy the migrated database at ``url`` to a new one; return the new URL.
+
+    Nothing may be connected to the source database while Postgres copies it.
+    """
+    source = conninfo_to_dict(url)["dbname"]
+    with psycopg.connect(make_conninfo(url, dbname="postgres"), autocommit=True) as c:
+        c.execute(
+            sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
+                sql.Identifier(name), sql.Identifier(str(source))
+            )
+        )
+    return f"{url.rpartition('/')[0]}/{name}"
 
 
 class Database:

@@ -64,7 +64,7 @@ run:
 
 # Run the end-to-end suite: real Postgres (Docker) + migrations + live server
 test:
-	uv run pytest
+	uv run pytest -n 4 --dist worksteal
 
 # Same, with a coverage report of app/ (the server process is measured too)
 test-cov:

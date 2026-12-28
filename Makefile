@@ -165,7 +165,7 @@ test: ## Run both end-to-end suites (backend API, then full-stack browser)
 	$(MAKE) test-e2e
 
 test-backend: ## Backend e2e suite: Postgres container + migrations + live API (needs Docker)
-	cd backend && uv run pytest
+	cd backend && uv run pytest -n 4 --dist worksteal
 
 test-backend-cov: ## Backend e2e suite with an app/ coverage report (htmlcov/)
 	cd backend && uv run pytest --cov=app --cov-report=html --cov-report=term
