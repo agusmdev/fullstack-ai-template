@@ -52,6 +52,7 @@ class RunState:
     stack_started: bool = False
     server_log: ServerLog | None = None
     coverage_problems: list[str] = field(default_factory=list)
+    mock_problems: list[str] = field(default_factory=list)
     coverage_checked: bool = False
 
 

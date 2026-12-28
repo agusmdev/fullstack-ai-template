@@ -8,7 +8,7 @@
 |---|---|
 | Install deps | `uv sync` |
 | Run the API (port 9095, reload) | `make run` = `uv run uvicorn --factory app.main:create_app --reload --port 9095` |
-| All tests (e2e, needs Docker) | `make test` = `uv run pytest` |
+| All tests (e2e, needs Docker) | `make test` = `uv run pytest -n 4 --dist worksteal` (4 workers, one Postgres, a database and a server each; plain `uv run pytest` runs them one by one) |
 | One test file / test | `uv run pytest tests/e2e/test_items.py` / `uv run pytest tests/e2e/test_items.py::test_name` |
 | Tests + coverage | `make test-cov` (report in `htmlcov/`) |
 | Lint + format (changes files) | `make lint-all` (`ruff check . --fix`, `ruff format .`) |

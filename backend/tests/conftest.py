@@ -27,9 +27,15 @@ from tests.e2e.guards import (
     route_coverage_message,
     route_coverage_problems,
 )
+from tests.e2e.stack import run_migrations, server_environment, start_postgres
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+    from testcontainers.postgres import PostgresContainer
+
+# The Postgres container the pytest-xdist workers share (controller only).
+SHARED_POSTGRES: pytest.StashKey[PostgresContainer] = pytest.StashKey()
 
 
 def _interrupt_on_sigterm(signum: int, frame: Any) -> None:
@@ -49,7 +55,12 @@ def pytest_collection_modifyitems(
 ) -> None:
     # Guard 1: stop before any container starts if a test uses mocks.
     problems = find_mock_usage(items)
-    if problems:
+    if problems and hasattr(config, "workerinput"):
+        # An error in a pytest-xdist worker loses its message. Run nothing, and
+        # let the controller fail the run (pytest_sessionfinish below).
+        config.stash[RUN_STATE].mock_problems = problems
+        items.clear()
+    elif problems:
         raise pytest.UsageError(mock_usage_message(problems))
 
 
@@ -74,12 +85,35 @@ def pytest_runtest_makereport(
 
 
 @pytest.hookimpl(optionalhook=True)
+def pytest_configure_node(node: Any) -> None:
+    # pytest-xdist controller, before it starts each worker. The first call
+    # starts Postgres and migrates it once; the workers copy that database.
+    config = node.config
+    if SHARED_POSTGRES not in config.stash:
+        try:
+            config.stash[SHARED_POSTGRES] = start_postgres()
+            url = config.stash[SHARED_POSTGRES].get_connection_url()
+            run_migrations(server_environment(url))
+        except RuntimeError as exc:
+            cause = f"\nCause: {exc.__cause__!r}" if exc.__cause__ else ""
+            pytest.exit(f"{exc}{cause}", returncode=pytest.ExitCode.INTERNAL_ERROR)
+    node.workerinput["e2e_db_url"] = config.stash[SHARED_POSTGRES].get_connection_url()
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    container = config.stash.get(SHARED_POSTGRES, None)
+    if container is not None:
+        container.stop()
+
+
+@pytest.hookimpl(optionalhook=True)
 def pytest_testnodedown(node: object, error: object) -> None:
     # pytest-xdist controller: merge what each worker's server routed.
     output = getattr(node, "workeroutput", {})
     state = node.config.stash[RUN_STATE]  # type: ignore[attr-defined]
     state.route_hits.update(tuple(hit) for hit in output.get("e2e_route_hits", ()))
     state.deselected = max(state.deselected, output.get("e2e_deselected", 0))
+    state.mock_problems = state.mock_problems or output.get("e2e_mock_problems", [])
     state.stack_started |= output.get("e2e_stack_started", False)
 
 
@@ -91,7 +125,11 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         # pytest-xdist worker: the controller runs the guard on merged data.
         workeroutput["e2e_route_hits"] = sorted(state.route_hits)
         workeroutput["e2e_deselected"] = state.deselected
+        workeroutput["e2e_mock_problems"] = state.mock_problems
         workeroutput["e2e_stack_started"] = state.stack_started
+        return
+    if state.mock_problems:
+        session.exitstatus = pytest.ExitCode.USAGE_ERROR
         return
     if exitstatus not in (pytest.ExitCode.OK, pytest.ExitCode.TESTS_FAILED):
         return
@@ -111,6 +149,9 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     state = terminalreporter.config.stash[RUN_STATE]
+    if state.mock_problems:
+        terminalreporter.section("e2e guard", red=True, bold=True)
+        terminalreporter.line(mock_usage_message(state.mock_problems), red=True)
     if not state.coverage_checked:
         return
     if state.coverage_problems:

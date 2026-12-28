@@ -7,7 +7,10 @@ The suite runs the real system:
     -> the real app (``uvicorn --factory app.main:create_app``) in a child process
     -> tests send real HTTP requests with httpx.
 
-Run it with ``uv run pytest`` (Docker must be running).
+Run it with ``uv run pytest`` (Docker must be running). ``make test`` adds
+``-n 4 --dist worksteal`` (pytest-xdist): four workers that share one
+Postgres container. Each has its own database and server, so tests never share
+state across workers.
 
 How to add a test
 -----------------
@@ -52,6 +55,7 @@ before each test, so tests pass in any order.
 
 from __future__ import annotations
 
+import ssl
 import uuid
 from typing import TYPE_CHECKING, NoReturn
 
@@ -64,6 +68,7 @@ from tests.e2e.stack import (
     Database,
     LiveServer,
     ServerLogView,
+    clone_database,
     run_migrations,
     server_environment,
     start_postgres,
@@ -80,8 +85,20 @@ def _stop_the_run(exc: RuntimeError) -> NoReturn:
 
 
 @pytest.fixture(scope="session")
-def database() -> Iterator[Database]:
+def database(request: pytest.FixtureRequest) -> Iterator[Database]:
     """(session) Real Postgres with the real migrations applied."""
+    worker = getattr(request.config, "workerinput", None)
+    if worker is not None:
+        # pytest-xdist: tests/conftest.py started and migrated one Postgres for
+        # all workers. Each worker gets its own copy of the migrated database.
+        handle = Database(
+            clone_database(worker["e2e_db_url"], f"app_{worker['workerid']}")
+        )
+        try:
+            yield handle
+        finally:
+            handle.close()
+        return
     try:
         container = start_postgres()
     except RuntimeError as exc:
@@ -134,6 +151,11 @@ def db(database: Database) -> Database:
     return database
 
 
+# Building a TLS context takes about 40 ms, and httpx builds one per client even
+# for plain http:// URLs. The suite makes hundreds of clients: share one.
+_TLS_CONTEXT = ssl.create_default_context()
+
+
 def _tag_request(request: httpx.Request) -> None:
     # The server logs this header as `trace_id` in the request's wide event.
     if "x-request-id" not in request.headers:
@@ -150,6 +172,7 @@ def make_client(server: LiveServer) -> Iterator[Callable[..., httpx.Client]]:
             base_url=server.base_url,
             headers={"Authorization": f"Bearer {token}"} if token else None,
             timeout=15.0,
+            verify=_TLS_CONTEXT,
             event_hooks={"request": [_tag_request]},
         )
         clients.append(client)

@@ -18,7 +18,7 @@ Every new feature, endpoint, page or module gets e2e tests in the same change.
 
 ### How the stack starts
 
-Run `cd backend && uv run pytest` (or `make test`; `make test-cov` adds a
+Run `cd backend && make test` (4 parallel workers) or `uv run pytest` (one process; `make test-cov` adds a
 coverage report that includes the server process). No `.env` and no running
 database are needed. Per session:
 
