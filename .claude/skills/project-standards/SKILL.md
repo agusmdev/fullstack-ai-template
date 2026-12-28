@@ -106,7 +106,7 @@ with `docker-compose.yml`).
   `src/components/ui/` is shadcn only. Style a Link as a button with
   `buttonVariants()` (Button has no `asChild`).
 - **Imports:** `@/` = `src/`. Named exports, except the `Route` of route files.
-- **Style:** ESLint + Prettier. `bun run lint`, `bun run format`, `bun run typecheck`.
+- **Style:** oxlint + oxfmt. `bun run lint`, `bun run format`, `bun run typecheck`.
 
 ## 3. Testing rules: end-to-end only
 

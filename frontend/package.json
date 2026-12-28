@@ -8,11 +8,11 @@
     "preview": "vite preview",
     "test": "playwright test",
     "test:e2e": "playwright test",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,js}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,js}\""
+    "format": "oxfmt src e2e \"*.ts\"",
+    "format:check": "oxfmt --check src e2e \"*.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
@@ -41,20 +41,17 @@
     "@tanstack/react-devtools": "0.7.0",
     "@tanstack/react-query-devtools": "5.91.2",
     "@tanstack/react-router-devtools": "1.132.0",
-    "@eslint/js": "9.39.2",
     "@playwright/test": "1.66.1",
     "@tanstack/devtools-vite": "0.3.11",
     "@types/node": "22.10.2",
     "@types/react": "19.2.0",
     "@types/react-dom": "19.2.0",
     "@vitejs/plugin-react": "5.0.4",
-    "eslint": "9.39.2",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-react-hooks": "7.0.1",
-    "prettier": "3.8.1",
-    "typescript": "5.7.2",
-    "typescript-eslint": "8.54.0",
-    "vite": "7.1.7"
+    "typescript": "7.1.2",
+    "vite": "7.1.7",
+    "oxlint": "1.98.0",
+    "oxlint-plugin-eslint": "1.98.0",
+    "oxfmt": "0.83.0",
+    "oxc-parser": "0.163.0"
   }
 }

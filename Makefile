@@ -106,13 +106,13 @@ frontend-install: ## Install frontend dependencies locally (requires bun)
 frontend-build: ## Build the frontend bundle locally
 	cd frontend && bun run build
 
-frontend-lint: ## Lint frontend code (ESLint, includes the e2e/ no-mock rules)
+frontend-lint: ## Lint frontend code (oxlint, includes the e2e/ no-mock rules)
 	cd frontend && bun run lint
 
 frontend-lint-fix: ## Lint and auto-fix frontend code
 	cd frontend && bun run lint:fix
 
-frontend-format: ## Format frontend code with prettier
+frontend-format: ## Format frontend code with oxfmt
 	cd frontend && bun run format
 
 frontend-format-check: ## Check frontend formatting without changing files
