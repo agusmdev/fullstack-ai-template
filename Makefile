@@ -188,12 +188,9 @@ format: ## Format all code
 typecheck: ## Run blocking type checks (frontend tsc; backend ty is advisory: make backend-typecheck)
 	$(MAKE) frontend-typecheck
 
-check: ## Run every static check CI runs, without changing files
-	$(MAKE) backend-check
-	$(MAKE) frontend-lint
-	$(MAKE) frontend-format-check
-	$(MAKE) frontend-build
-	$(MAKE) frontend-typecheck
+# The build comes before the type check: it regenerates src/routeTree.gen.ts.
+# CI runs these at once (`make --jobs check`), with the committed route tree.
+check: backend-check frontend-lint frontend-format-check frontend-build frontend-typecheck ## Run every static check CI runs, without changing files
 
 ci: ## Run what CI runs: static checks, then both e2e suites
 	$(MAKE) check
