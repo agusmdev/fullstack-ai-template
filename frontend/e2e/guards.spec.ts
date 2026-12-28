@@ -2,12 +2,12 @@
  * Guards for the test suite itself. They read files, not the app.
  * They also check that every page route and every backend endpoint in
  * src/lib/api-endpoints.ts is used by a spec.
- * ESLint (eslint.config.js) adds the code-level guards: no page.route() & co.,
+ * oxlint (oxlint.config.ts) adds the code-level guards: no page.route() & co.,
  * no mock libraries, and specs import from './fixtures' only.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { parseSync } from 'oxc-parser'
 import { API } from '../src/lib/api-endpoints'
 import { test, expect } from './fixtures'
 
@@ -16,9 +16,11 @@ const fromFrontend = (path: string) => fileURLToPath(new URL(`../${path}`, impor
 /** The code of a file without its comments: a path in a comment is not a test. */
 function codeOf(file: string): string {
   const source = readFileSync(fromFrontend(file), 'utf8')
-  return ts.transpileModule(source, {
-    compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext },
-  }).outputText
+  const { comments } = parseSync(file, source)
+  return comments.reduceRight(
+    (code, { start, end }) => code.slice(0, start) + code.slice(end),
+    source
+  )
 }
 
 // Recursive: Playwright's testMatch ('**/*.spec.ts') also runs specs in subfolders.

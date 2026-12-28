@@ -26,7 +26,7 @@ const stopGracefully = { signal: 'SIGTERM', timeout: 15_000 } as const
 
 export default defineConfig({
   testDir: './e2e',
-  // Only .spec.ts files run: ESLint checks those for mocks (eslint.config.js).
+  // Only .spec.ts files run: oxlint checks those for mocks (oxlint.config.ts).
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: true,

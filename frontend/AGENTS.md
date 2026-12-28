@@ -19,7 +19,7 @@ Use `bun` for everything. Git hooks are installed from the project root (`make p
 
 ## Stack
 
-React 19, TypeScript, TanStack Start (server rendering + client hydration) with TanStack Router (file-based, `src/routes/`) and TanStack Query, Tailwind CSS v4, shadcn/ui (`src/components/ui/`), react-hook-form + Zod, sonner toasts, Playwright. ESLint: typescript-eslint, react, react-hooks (incl. React Compiler rules), jsx-a11y.
+React 19, TypeScript, TanStack Start (server rendering + client hydration) with TanStack Router (file-based, `src/routes/`) and TanStack Query, Tailwind CSS v4, shadcn/ui (`src/components/ui/`), react-hook-form + Zod, sonner toasts, Playwright. oxlint: typescript-eslint, react, react-hooks (incl. React Compiler rules), jsx-a11y.
 
 ## Config
 
@@ -92,7 +92,7 @@ No unit tests, no Vitest/Jest/Testing Library, no mocks, no `page.route()` or ot
 - Requirements: Docker, uv, bun, and `bunx playwright install --with-deps chromium` once.
 - New spec: `e2e/<feature>.spec.ts`, starting with `import { test, expect } from './fixtures'`. Seed data only through the real API; put helpers for a new resource in `e2e/fixtures.ts`.
 - Fixtures: `api`, `user`, `authedPage`, `loginAs`. Helpers: `registerUser`, `loginUser`, `createItem(s)`, `listItems`, `uniqueEmail` (uses `@example.com`), `PASSWORD`, ...
-- `e2e/guards.spec.ts` fails when a page is never opened (`page.goto` / `toHaveURL`), an `API` endpoint is never used by a spec or fixture, or a mock library is in `package.json`. ESLint fails on network stubbing (incl. CDP sessions), `waitForTimeout`, `test.skip/only/fixme`, a `retries` override and imports of `@playwright/test` outside `fixtures.ts`.
+- `e2e/guards.spec.ts` fails when a page is never opened (`page.goto` / `toHaveURL`), an `API` endpoint is never used by a spec or fixture, or a mock library is in `package.json`. oxlint fails on network stubbing (incl. CDP sessions), `waitForTimeout`, `test.skip/only/fixme`, a `retries` override and imports of `@playwright/test` outside `fixtures.ts`.
 - shadcn `CardTitle` is a `<div>`, not a heading: find it with `getByText`, not `getByRole('heading')`.
 - A run deletes `test-results/` first. Before you run a failed test again, read its error, its trace and the `[frontend]` lines, and save the whole output (`2>&1 | tee`).
 - Keep each `API` entry in `src/lib/api-endpoints.ts` a path with no query string. Build query strings in a helper next to it (see `buildItemsListUrl`).

@@ -221,7 +221,7 @@ the fixed ports 55432, 59095 and 53000 and reuses a stack that is already
 running on them.
 
 Config (`playwright.config.ts`): only `*.spec.ts` run, `forbidOnly: true`,
-`retries: 0` (fix a flaky test, do not retry it; ESLint rejects a `retries` override in specs), traces and screenshots kept
+`retries: 0` (fix a flaky test, do not retry it; oxlint rejects a `retries` override in specs), traces and screenshots kept
 on failure.
 
 ### Fixtures (`e2e/fixtures.ts`)
@@ -341,7 +341,8 @@ Style:
 
 ### Frontend guards
 
-**ESLint** (`bun run lint`, on all `e2e/**` JS/TS files):
+**oxlint** (`bun run lint`, rules in `oxlint.config.ts`, on all `e2e/**` JS/TS files;
+`e2e/support/lint-canary.ts` breaks each rule on purpose, so lint fails if one stops working):
 - `page`/`context` `.route`, `routeFromHAR`, `unroute`, `unrouteAll`,
   `routeWebSocket`, `fulfill`, `addInitScript`, `addScriptTag`, `setContent`, `newCDPSession`,
   `newBrowserCDPSession`, `waitForTimeout`.
@@ -359,7 +360,7 @@ Style:
   `$eval`, `$$eval` (pass a function).
 - Importing `@playwright/test`, `playwright`, `playwright-core` (or subpaths)
   outside `fixtures.ts`; dynamic `import()` and `require()`.
-- `.skip`, `.fixme`, `.only`, `.fail` (only with an `eslint-disable` comment
+- `.skip`, `.fixme`, `.only`, `.fail` (only with an `oxlint-disable` comment
   that gives a reason).
 - In the whole frontend: importing `msw`, `nock`, `sinon`, `fetch-mock`,
   `miragejs`, `json-server`, `vitest`, `jest`, `@testing-library/*`, `jsdom`,

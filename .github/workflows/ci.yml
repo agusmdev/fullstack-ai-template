@@ -63,7 +63,7 @@ jobs:
         working-directory: frontend
         run: bun install --frozen-lockfile
 
-      # ruff, ESLint, prettier, tsc and the build, all at once. Includes the
+      # ruff, oxlint, oxfmt, tsc and the build, all at once. Includes the
       # no-mock lint rules of both suites. --keep-going reports every failure,
       # --output-sync keeps the output of each check together.
       - name: Run every static check

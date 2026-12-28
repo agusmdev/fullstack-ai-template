@@ -6,7 +6,7 @@
  * Everything here drives the real stack that playwright.config.ts starts:
  * Postgres in Docker, the FastAPI backend (real migrations) and the frontend
  * dev server. Seed data through the backend's public HTTP API (helpers below).
- * Never mock: ESLint rejects page.route() & co. and mock libraries in e2e/.
+ * Never mock: oxlint rejects page.route() & co. and mock libraries in e2e/.
  *
  * Adding a feature:
  *   1. Write e2e/<feature>.spec.ts that imports from './fixtures'.
@@ -14,7 +14,7 @@
  *   3. Visit every new page from a spec, and use every new endpoint in
  *      src/lib/api-endpoints.ts from a spec or a helper here. e2e/guards.spec.ts
  *      fails for a route or an endpoint that no test uses.
- *   4. Never skip a test, and never stub the network: ESLint fails on both.
+ *   4. Never skip a test, and never stub the network: oxlint fails on both.
  *
  * Running: `bun run test:e2e` starts the whole stack and stops it after. To keep
  * a stack you started yourself, set E2E_REUSE=1 (see playwright.config.ts).

@@ -84,7 +84,7 @@ bun install && bun run dev    # http://localhost:3000
 After `git init` (and `uv sync` in `backend/`, `bun install` in `frontend/`):
 
 ```bash
-make pre-commit-install       # ruff, frontend eslint + prettier, no-mock guards
+make pre-commit-install       # ruff, frontend oxlint + oxfmt, no-mock guards
 make pre-commit-run           # run them on every tracked file
 ```
 
@@ -135,7 +135,7 @@ All tests are end to end against the real stack. There are no unit tests and no 
 make test             # both suites
 make test-backend     # API suite: Postgres (testcontainers) + migrations + live server (needs Docker)
 make test-e2e         # browser suite: Postgres + backend + Vite + Playwright (needs Docker, uv, bun, Chromium)
-make check            # every static check: ruff, ESLint, prettier, tsc, build
+make check            # every static check: ruff, oxlint, oxfmt, tsc, build
 make ci               # check + test
 ```
 
