@@ -1,0 +1,211 @@
+name: CI
+
+# Three independent jobs, no `needs`: the run is as long as its slowest job.
+# No `paths` filter either: a workflow skipped by one never reports its checks,
+# and a required check then blocks the merge. The slow jobs decide for
+# themselves (the `scope` step) and pass at once when nothing they test changed.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Nightly full run (2 AM UTC) to catch drift in images and browsers.
+    - cron: '0 2 * * *'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: '0.10.8'
+  BUN_VERSION: '1.3.14'
+  PYTHON_VERSION: '3.12'
+
+# The runner image is pinned, so a new `ubuntu-latest` cannot break CI before
+# the pinned Playwright supports it. Node.js (Playwright runs on it) and Docker
+# come with the image.
+jobs:
+  static:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # From the runner's tool cache: faster than a Python download by uv.
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+
+      # ruff, ESLint, prettier, tsc and the build, all at once. Includes the
+      # no-mock lint rules of both suites. --keep-going reports every failure,
+      # --output-sync keeps the output of each check together.
+      - name: Run every static check
+        run: make --jobs --keep-going --output-sync=target check
+
+  backend-e2e:
+    # Real Postgres (testcontainers, Docker is on the runner) -> alembic upgrade
+    # head + alembic check -> live uvicorn -> HTTP tests. Guards: no mocks
+    # (collection), every route covered, no model change without a migration.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the scope step compares with the base branch
+
+      # A pull request is checked out as its merge commit: HEAD^1 is the base.
+      # Every other event runs the suite. docker-compose.yml names the Postgres image.
+      - name: Check whether the backend changed
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- backend docker-compose.yml .github/workflows/ci.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No backend change: suite skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Runs in the background while the tools install.
+      - name: Start pulling the Postgres image
+        if: steps.scope.outputs.run == 'true'
+        run: nohup docker compose pull --quiet db > /dev/null 2>&1 &
+
+      - name: Install uv
+        if: steps.scope.outputs.run == 'true'
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install Python
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Run the end-to-end suite
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        env:
+          # Ryuk removes the containers of a killed run. The runner is thrown
+          # away after the job, so do not pull and start it.
+          TESTCONTAINERS_RYUK_DISABLED: 'true'
+        run: uv run pytest
+
+  fullstack-e2e:
+    # Playwright starts its own stack (e2e/support/stack.sh): Postgres in Docker,
+    # alembic upgrade head + uvicorn, the Vite dev server. No docker compose.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the scope step compares with the base branch
+
+      # The suite runs the whole stack, so any change except docs can break it.
+      - name: Check whether anything but docs changed
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)**/*.md'; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Only docs changed: suite skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Runs in the background while the tools install.
+      - name: Start pulling the Postgres image
+        if: steps.scope.outputs.run == 'true'
+        run: nohup docker compose pull --quiet db > /dev/null 2>&1 &
+
+      - name: Setup Bun
+        if: steps.scope.outputs.run == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install uv
+        if: steps.scope.outputs.run == 'true'
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install Python
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install backend dependencies
+        if: steps.scope.outputs.run == 'true'
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Install frontend dependencies
+        if: steps.scope.outputs.run == 'true'
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+
+      # Only the headless browser, and no --with-deps: the runner image already
+      # has the system libraries, and apt takes most of the install time.
+      - name: Install Playwright browser
+        if: steps.scope.outputs.run == 'true'
+        working-directory: frontend
+        run: bunx playwright install --only-shell chromium
+
+      # CI=true: 2 workers, no server reuse, HTML report.
+      - name: Run the full-stack end-to-end suite
+        if: steps.scope.outputs.run == 'true'
+        working-directory: frontend
+        run: bun run test:e2e
+
+      - name: Upload Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
